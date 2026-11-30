@@ -142,7 +142,7 @@
       return { id, name, x, z, anchor, kind: null, clearedUntil: 0, revision: 0 };
     });
   }
-  const FINAL_BOSS_NAME = 'Rey del Albornoz';
+  const FINAL_BOSS_NAME = 'Campeón Ámbar';
   function enemyName(enemy) {
     const championInvader = enemy.boss && enemy.stage >= 2 && !enemy.tower && !enemy.structure && !enemy.realmMob;
     return enemy.finalBoss || championInvader ? FINAL_BOSS_NAME : enemy.species;

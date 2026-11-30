@@ -9,7 +9,7 @@
     closed: 'Portal cerrado',
     exit: 'Regreso',
     tower: 'Torre Negra',
-    boss: 'Rey del Albornoz',
+    boss: 'Campeón Ámbar',
     player: 'Tú',
   };
   const colors = {

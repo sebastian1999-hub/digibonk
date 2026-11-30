@@ -1,3 +1,8 @@
+## 1.49.1 · Campeón Ámbar
+
+- El Campeón Ámbar toma el relevo del Rey del Albornoz como jefe final y aparece también en los encuentros con invasores Champion, Ultimate y Mega.
+- El nuevo campeón respira en reposo, alterna los pasos al avanzar y se inclina antes de atacar con un destello en las gafas. También retrocede al recibir un golpe.
+
 ## 1.49.0 · Reliquias de linaje y balance de técnicas
 
 - Cada huevo desbloquea su propia reliquia al terminar una partida con 800 puntos o más. Las reliquias desbloqueadas pueden aparecer en cofres épicos de futuras partidas. Consulta cada requisito en Objetos y desbloqueos.

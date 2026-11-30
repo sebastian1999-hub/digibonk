@@ -1006,7 +1006,7 @@ function refreshPortalTimer() {
     run.s.world.devimonDefeated
       ? run.s.time >= (run.s.nextTrialAt || 0) ? 'Portal de pruebas abierto en el círculo central.' : 'Próximo portal de pruebas en ' + clock(Math.ceil(run.s.nextTrialAt - run.s.time))
       : run.s.world.phase === 'seal'
-      ? 'Ve al círculo central para invocar al Rey del Albornoz.'
+      ? `Ve al círculo central para invocar al ${window.DigibonkWorld.FINAL_BOSS_NAME}.`
       : info.phase === 'inside'
         ? 'Derrota las tres oleadas para destruir la torre.'
         : info.phase === 'complete'
@@ -1356,9 +1356,9 @@ function end() {
     localStorage.removeItem(RUN_KEY);
   } catch {}
   $('#result-objective').textContent = s.world.devimonDefeated
-    ? 'Rey del Albornoz derrotado · Objetivo completado'
+    ? `${window.DigibonkWorld.FINAL_BOSS_NAME} derrotado · Objetivo completado`
     : s.world.phase === 'devimon'
-      ? 'Seis portales cerrados · El Rey del Albornoz sigue en pie'
+      ? `Seis portales cerrados · El ${window.DigibonkWorld.FINAL_BOSS_NAME} sigue en pie`
       : 'Objetivo: ' + s.world.cleansed + ' / ' + s.world.target + ' portales cerrados';
   $('#result-species').textContent = s.player.species + ' · ' + stageNames[s.player.stage];
   $('#result-stats').replaceChildren();
@@ -1809,9 +1809,9 @@ function loop(now) {
             ' zonas · +20 bits · +20 EXP',
         );
       if (event.type === 'devimon-engaged')
-        toast('JEFE FINAL · Rey del Albornoz · Evita sus orbes y los círculos oscuros');
+        toast(`JEFE FINAL · ${window.DigibonkWorld.FINAL_BOSS_NAME} · Evita sus orbes y los círculos oscuros`);
       if (event.type === 'devimon-defeated') {
-        toast('REY DEL ALBORNOZ DERROTADO · +5000 puntos · +250 bits · Sigue jugando para hacer récord');
+        toast(`${window.DigibonkWorld.FINAL_BOSS_NAME.toUpperCase()} DERROTADO · +5000 puntos · +250 bits · Sigue jugando para hacer récord`);
         audio.play('evolution');
       }
       if (event.type === 'purify-cancel') toast('Purificación interrumpida: vuelve junto al nodo.');

@@ -1,8 +1,16 @@
 // Generated from RELEASE-NOTES.md by scripts/sync-patch-notes.cjs.
 window.DigibonkPatchNotes = {
-  "currentVersion": "1.49.0",
+  "currentVersion": "1.49.1",
   "pending": [],
   "releases": [
+    {
+      "version": "1.49.1",
+      "title": "Campeón Ámbar",
+      "changes": [
+        "El Campeón Ámbar toma el relevo del Rey del Albornoz como jefe final y aparece también en los encuentros con invasores Champion, Ultimate y Mega.",
+        "El nuevo campeón respira en reposo, alterna los pasos al avanzar y se inclina antes de atacar con un destello en las gafas. También retrocede al recibir un golpe."
+      ]
+    },
     {
       "version": "1.49.0",
       "title": "Reliquias de linaje y balance de técnicas",
