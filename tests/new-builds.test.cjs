@@ -39,9 +39,9 @@ function enemy(id = 99, x = 2, z = 0) {
     ranged: false,
   };
 }
-test('48 distinct relics include nine legendary drops with real PNG icons', () => {
-  assert.equal(loot.relics.length, 48);
-  assert.equal(new Set(loot.relics.map((r) => r.id)).size, 48);
+test('60 distinct relics include nine legendary drops with real PNG icons', () => {
+  assert.equal(loot.relics.length, 60);
+  assert.equal(new Set(loot.relics.map((r) => r.id)).size, 60);
   assert.equal(loot.relics.filter((r) => r.legendary).length, 9);
   const r = fresh(),
     pool = r.chestPool();

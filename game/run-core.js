@@ -352,7 +352,6 @@
     {
       id: 'ricochet',
       title: 'Rebote digital',
-      text: '+1 rebote de proyectil entre enemigos. Cada rebote conserva el 80 % del daño.',
       stat: 'ricochets',
       amount: 1,
       minQuality: 2,
@@ -505,6 +504,10 @@
         }[skill.kind] || ''
       );
     }
+    const techniqueRankPower = (rank) => 1 + (rank - 1) * 0.15;
+    const techniqueRankArea = (rank) => 1 + (rank - 1) * 0.035;
+    const techniqueRankRepeats = (rank) => Math.floor(rank / 4);
+    const techniqueNumber = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
 
     class Run {
       constructor(egg, { seed = Date.now() >>> 0, saved = null, id = null } = {}) {
@@ -624,7 +627,7 @@
         if (this.s.techniqueRevision !== 1) {
           const p = this.s.player,
             id = skills.signatureIds[p.species];
-          if (p.stage >= 1 && id && !p.weapons.some((w) => w.id === id)) {
+          if (p.stage >= 1 && id && skills.skills[id].family !== 'neutral' && !p.weapons.some((w) => w.id === id)) {
             const candidate = p.weapons
               .filter(
                 (w) =>
@@ -641,13 +644,22 @@
           }
           this.s.techniqueRevision = 1;
         }
+        if (saved && !this.s.normalSignatureRevision) {
+          const p = this.s.player;
+          if (p.stage === 4 && skills.family(p.species) === 'neutral') {
+            const id = signature(p.species).id;
+            if (!p.weapons.some((weapon) => weapon.id === id))
+              this.s.pendingNormalSignature = id;
+          }
+        }
+        this.s.normalSignatureRevision = 1;
         if (saved && this.s.choice?.kind === 'replace') {
           const weapon = this.s.choice.cards.find((card) => card.type === 'weapon-replace')?.weapon;
           if (weapon) this.s.choice.cards = this.weaponReplacement(weapon).cards;
         }
         if (this.s.choice?.kind === 'shop' && !this.s.choice.roll) {
           const savedMarket =
-            this.s.egg === 'Mokumon' &&
+            this.hasBlackMarket() &&
             this.s.choice.cards.some(
               (card) => card.type === 'market-weapon' || card.id === 'leave-market',
             );
@@ -676,7 +688,9 @@
           !Number.isFinite(s.player.hp)
         )
           throw Error('Partida no compatible');
-        s.enemies = s.enemies.slice(0, 220 + (s.egg === 'Yuramon' ? Math.min(400, s.level) : 0));
+        const hordeBonus = (s.egg === 'Yuramon' ? Math.min(425, s.level) : 0) +
+          (s.relics?.some((relic) => relic.id === 'yuramon-relic') ? 25 : 0);
+        s.enemies = s.enemies.slice(0, 220 + hordeBonus);
         s.shots = s.shots.slice(0, 180);
         s.gems = s.gems.filter((gem, index) => gem.dataCard || index < 250);
         s.fx = s.fx.slice(0, 100);
@@ -871,11 +885,6 @@
             quality,
             ranks,
             title: skills.skills[w.id].name + ' · Rango ' + w.rank + ' → ' + target,
-            text:
-              'Sube ' +
-              ranks +
-              (ranks === 1 ? ' rango.\n' : ' rangos.\n') +
-              describeTechnique(w.id, target, p),
             rarity: ['', 'Común', 'Raro', 'Épico', 'Legendario'][quality],
             rare: quality >= 3,
           });
@@ -922,11 +931,15 @@
       relicRank(id) {
         return this.s.relics.find((r) => r.id === id)?.rank || 0;
       }
+      canFindRelic(item) {
+        return (!item.unlockEgg || this.s.unlockedRelics?.includes(item.id)) &&
+          (!item.unique || !this.relicRank(item.id));
+      }
       chestChoices() {
         const s = this.s,
           available = LOOT.relics.filter((r) => {
             const rank = this.relicRank(r.id);
-            return rank < LOOT.maxRank && (rank > 0 || s.relics.length < LOOT.maxRelics);
+            return this.canFindRelic(r) && rank < LOOT.maxRank && (rank > 0 || s.relics.length < LOOT.maxRelics);
           }),
           cards = [];
         while (available.length && cards.length < 2) {
@@ -971,27 +984,39 @@
         }
         return { kind: 'chest', title: 'Un cofre. Una decisión.', cards };
       }
-      bounceShot(shot, target) {
+      nearestShotTarget(shot, origin, range) {
+        let nearest, best = range * range;
+        for (const enemy of this.s.enemies) {
+          if (enemy.hp <= 0 || enemy.shielded || shot.hitTargets?.includes(enemy.id)) continue;
+          const dx = enemy.x - origin.x, dz = enemy.z - origin.z;
+          const squared = dx * dx + dz * dz;
+          if (squared > best || (nearest && squared === best)) continue;
+          nearest = enemy;
+          best = squared;
+        }
+        return nearest;
+      }
+      bounceShot(shot, target, impactDamage) {
+        if (shot.bouncesLeft <= 0) return;
         shot.hitTargets ??= [];
         shot.hitTargets.push(target.id);
-        if (shot.bouncesLeft <= 0) return;
-        const next = this.s.enemies
-          .filter(
-            (e) =>
-              e.hp > 0 &&
-              !e.shielded &&
-              !shot.hitTargets.includes(e.id) &&
-              distance(e, target) <= 12 * this.s.player.area,
-          )
-          .sort((a, b) => distance(a, target) - distance(b, target))[0];
-        if (!next) return;
+        const range = shot.directed ? 16 * this.techniqueArea() : 12 * this.s.player.area;
+        const next = this.nearestShotTarget(shot, target, range);
+        if (!next) {
+          if (shot.directed && target.hp > 0 && !target.shielded && (target.elite || target.boss || target.tower))
+            this.hurt(target, impactDamage * 0.35, shot.skillId, false, shot.reportSource);
+          return;
+        }
         shot.bouncesLeft--;
         shot.target = next.id;
-        shot.damage *= 0.8;
-        shot.x = target.x;
-        shot.z = target.z;
-        shot.ox = target.x;
-        shot.oz = target.z;
+        shot.damage *= shot.directed ? 0.9 : 0.8;
+        if (shot.directed) {
+          if (!shot.ricocheted) shot.speed *= 1.35;
+          shot.ricocheted = true;
+          shot.retargeted = false;
+        }
+        shot.x = shot.ox = shot.prevX = target.x;
+        shot.z = shot.oz = shot.prevZ = target.z;
         shot.life = 2.8;
       }
       toggleCollectors() {
@@ -1018,6 +1043,40 @@
         const interval = Math.max(minimumInterval, requested);
         // Convert effective haste above the cooldown floor into damage.
         return { interval, damageScale: interval / requested };
+      }
+      techniqueCadence(skill, rank, haste) {
+        return this.attackCadence((skill.cooldown * 0.48) / (1 + (rank - 1) * 0.045), 0.18, haste);
+      }
+      weaponRankDescription(card) {
+        const weapon = this.s.player.weapons.find((w) => w.id === card.weapon);
+        const skill = skills.skills[card.weapon];
+        if (!weapon || !skill || weapon.rank >= 9) return '';
+        const from = weapon.rank, to = Math.min(9, from + (card.ranks || 1));
+        const format = (value) => techniqueNumber.format(value);
+        const change = (label, before, after, unit) =>
+          format(before) === format(after) ? '' : `${label} ${format(before)}${unit} → ${format(after)}${unit}`;
+        const gain = (before, after) => '+' + format((after / before - 1) * 100) + ' %';
+        const haste = this.attackHaste();
+        if (skill.kind !== 'damage') {
+          const before = supportEffect(skill, from), after = supportEffect(skill, to);
+          return [
+            skill.kind === 'heal'
+              ? change('Curación de vida máxima', before.heal * 100, after.heal * 100, ' %')
+              : change('Duración', before.duration, after.duration, ' s'),
+            change('Recarga', before.cooldown / haste, after.cooldown / haste, ' s'),
+          ].filter(Boolean).join('\n');
+        }
+        const before = this.techniqueCadence(skill, from, haste),
+          after = this.techniqueCadence(skill, to, haste),
+          repeats = techniqueRankRepeats(to) - techniqueRankRepeats(from);
+        return [
+          'Daño por impacto ' + gain(techniqueRankPower(from) * before.damageScale, techniqueRankPower(to) * after.damageScale),
+          change('Recarga', before.interval, after.interval, ' s'),
+          skill.pattern && skill.pattern !== 'volley' && skill.pattern !== 'chain'
+            ? 'Radio de impacto ' + gain(techniqueRankArea(from), techniqueRankArea(to))
+            : '',
+          repeats ? `+${repeats} ${repeats === 1 ? 'repetición' : 'repeticiones'} por activación` : '',
+        ].filter(Boolean).join('\n');
       }
       techniqueArea() {
         const area = this.s.player.area;
@@ -1063,7 +1122,7 @@
                   oz: orb.z,
                   target: enemy.id,
                   speed: 24,
-                  damage: p.damage * 0.3,
+                  damage: this.attackDamage() * 0.3,
                   area: 0,
                   visualScale: this.techniqueArea(),
                   life: 2.8,
@@ -1145,7 +1204,7 @@
             oz: b.z,
             target: enemy.id,
             speed: 22,
-            damage: p.damage * 0.55,
+            damage: this.attackDamage() * 0.55,
             area: 0,
             life: 2.8,
             skillId: 'air-shot',
@@ -1238,13 +1297,13 @@
           s.techniqueEchoes = (s.techniqueEchoes || []).filter((e) => e.skillId !== card.weapon);
         } else if (card.type === 'artifact') {
           const def = LOOT.relics.find((r) => r.id === card.item);
-          if (!def) return false;
+          if (!def || !this.canFindRelic(def)) return false;
           const owned = s.relics.find((r) => r.id === def.id);
           if (owned) owned.rank = Math.min(LOOT.maxRank, Math.max(owned.rank + 1, card.rank || 1));
           else if (s.relics.length < LOOT.maxRelics)
             s.relics.push({
               id: def.id,
-              rank: Math.min(LOOT.maxRank, Math.max(1, card.rank || 1)),
+              rank: def.unique ? 1 : Math.min(LOOT.maxRank, Math.max(1, card.rank || 1)),
             });
           else return false;
           this.s.combatReport.loot[def.id] = (this.s.combatReport.loot[def.id] || 0) + 1;
@@ -1417,7 +1476,7 @@
         if (p.hp > 0 && this.relicRank('thorns')) {
           for (const enemy of s.enemies)
             if (enemy.hp > 0 && distance(enemy, p) < 3)
-              this.hurt(enemy, p.damage * 0.4 * this.relicRank('thorns'), 'leaf-blade', false, 'relic:thorns');
+              this.hurt(enemy, this.attackDamage() * 0.4 * this.relicRank('thorns'), 'leaf-blade', false, 'relic:thorns');
           this.effect('burst', p.x, p.z, { skillId: 'leaf-blade', size: 1.5 });
         }
         if (p.hp <= 0) {
@@ -1439,15 +1498,39 @@
             enemy.species = this.distinctEnemySpecies(enemy.species, enemy.stage);
         }
       }
+      enemyPool(stage) {
+        const player = this.s.player.species;
+        if (this.enemyPoolPlayer !== player) {
+          this.enemyPoolPlayer = player;
+          this.enemyPools = new Map();
+        }
+        if (!this.enemyPools.has(stage))
+          this.enemyPools.set(stage, catalog.filter(
+            (c) => c.stage === stage && c.id !== 'Devimon' && c.id !== player,
+          ));
+        return this.enemyPools.get(stage);
+      }
+      enemyCohort(stage, time = this.s.time) {
+        const pool = this.enemyPool(stage);
+        return pool[(hash(0, stage, this.s.mapSeed) + Math.floor(time / 35)) % pool.length];
+      }
+      upcomingEnemySprites() {
+        const s = this.s;
+        // Cover a cohort or stage boundary that occurs just after the loading screen.
+        const stages = s.realm
+          ? [1, 2, 3].map((wave) => BALANCE.realm(s.realm.pressure, wave).stage)
+          : [BALANCE.mainStage(this.difficultyTime()), BALANCE.mainStage(this.difficultyTime() + 6)];
+        return [...new Set(stages.flatMap((stage) => [
+          this.enemyCohort(stage)?.id, this.enemyCohort(stage, s.time + 6)?.id,
+        ]).filter(Boolean))];
+      }
       spawn(boss = false) {
         const s = this.s,
           p = s.player,
           stage = boss
             ? Math.min(4, Math.max(1, Math.floor(s.time / 150) + 1))
             : BALANCE.mainStage(this.difficultyTime()),
-          pool = catalog.filter(
-            (c) => c.stage === stage && c.id !== 'Devimon' && c.id !== p.species,
-          );
+          pool = this.enemyPool(stage);
         if (s.enemies.filter((e) => e.hp > 0).length >= (boss ? 219 : 210) + this.enemyCapBonus())
           return;
         for (let tries = 0; tries < 24; tries++) {
@@ -1458,10 +1541,9 @@
           // Reject positions outside the island instead of clamping them near the player.
           if (Math.abs(x) > WORLD - 6 || Math.abs(z) > WORLD - 6) continue;
           if (!walkable(x, z, s.mapSeed, 0.6)) continue;
-          const cohort = Math.floor(s.time / 35),
-            type = boss
+          const type = boss
               ? pool[Math.floor(this.random() * pool.length)]
-              : pool[((hash(0, stage, s.mapSeed) >>> 0) + cohort) % pool.length],
+              : this.enemyCohort(stage),
             stats = BALANCE.main(this.difficultyTime(), stage, boss),
             elite = !boss && this.random() < stats.elite,
             hp = stats.hp * (elite ? 1.8 : 1);
@@ -1648,7 +1730,7 @@
         if (s.trial) return;
         this.separateEnemySpecies();
         this.syncEggPhase();
-        if (this.s.egg === 'Punimon' && this._specialistCount !== p.weapons.length) {
+        if ((this.s.egg === 'Punimon' || this.relicRank('punimon-relic')) && this._specialistCount !== p.weapons.length) {
           this.removeSpecialist();
           this.applySpecialist();
           this._specialistCount = p.weapons.length;
@@ -1665,6 +1747,18 @@
           return;
         }
         if (s.choice) return;
+        if (s.pendingNormalSignature && !s.evolution) {
+          const id = s.pendingNormalSignature;
+          delete s.pendingNormalSignature;
+          if (!p.weapons.some((weapon) => weapon.id === id)) {
+            if (p.weapons.length < 4) p.weapons.push({ id, rank: 1, clock: 0 });
+            else {
+              s.choice = this.weaponReplacement(id);
+              s.choice.title = 'Nueva firma Mega · ' + skills.skills[id].name;
+              return;
+            }
+          }
+        }
         if (s.hatch > 0) {
           s.hatch = Math.max(0, s.hatch - dt);
           if (!s.hatch) {
@@ -1732,7 +1826,7 @@
           if (burst) {
             for (const enemy of s.enemies)
               if (enemy.hp > 0 && distance(enemy, p) < 3)
-                this.hurt(enemy, p.damage * 0.4 * burst, 'energy-bolt', false, 'relic:dash-burst');
+                this.hurt(enemy, this.attackDamage() * 0.4 * burst, 'energy-bolt', false, 'relic:dash-burst');
             this.effect('burst', p.x, p.z, { skillId: 'energy-bolt', size: 1.5 });
           }
         }
@@ -1775,7 +1869,7 @@
           nearest = this.combatTargets(alive)[0];
         const effectiveHaste = this.attackHaste(),
           effectiveArea = this.techniqueArea(),
-          damageMultiplier = p.damage * (p.rallyLeft > 0 ? 1.25 : 1);
+          damageMultiplier = this.attackDamage() * (p.rallyLeft > 0 ? 1.25 : 1);
         if (nearest && distance(nearest, p) < 2.7 && p.basicClock <= 0) {
           const cadence = this.attackCadence(0.5, 0.05, effectiveHaste);
           p.basicClock += cadence.interval;
@@ -1808,24 +1902,20 @@
             distance(nearest, p) > (skill.range / 22) * effectiveArea * this.styleRangeMultiplier()
           )
             continue;
-          const cadence = this.attackCadence(
-            (skill.cooldown * 0.48) / (1 + (w.rank - 1) * 0.045),
-            0.18,
-            effectiveHaste,
-          );
+          const cadence = this.techniqueCadence(skill, w.rank, effectiveHaste);
           w.clock = cadence.interval + (wasReady ? 0 : w.clock);
           p.attackAt = s.time;
           p.lastDX = nearest.x - p.x;
           p.lastDZ = nearest.z - p.z;
           p.lastSkill = skill.id;
           if (skill.stage >= 1) this.effect('cast', p.x, p.z, { skillId: skill.id });
-          const damage = damageMultiplier * skill.power * (1 + (w.rank - 1) * 0.15) * cadence.damageScale;
+          const damage = damageMultiplier * skill.power * techniqueRankPower(w.rank) * cadence.damageScale;
           this.castTechnique(skill, w.rank, nearest, damage);
           const directed = skill.pattern === 'volley' || (!skill.pattern && skill.mode !== 'melee');
           const count =
             (skill.pattern === 'volley' ? 3 : 1) +
             (directed ? p.projectileBonus : Math.min(2, p.projectileBonus)) +
-            Math.floor(w.rank / 4);
+            techniqueRankRepeats(w.rank);
           if (count > 1) {
             s.techniqueEchoes ??= [];
             for (let i = 1; i < count && s.techniqueEchoes.length < 128; i++)
@@ -1847,9 +1937,7 @@
           shot.life -= dt;
           let target = s.enemies.find((e) => e.id === shot.target && e.hp > 0);
           if (!target && shot.directed && !shot.retargeted && shot.life > 0) {
-            target = s.enemies
-              .filter((e) => e.hp > 0 && !e.shielded && !shot.hitTargets?.includes(e.id) && distance(e, shot) < 9)
-              .sort((a, b) => distance(a, shot) - distance(b, shot))[0];
+            target = this.nearestShotTarget(shot, shot, shot.ricocheted ? 16 * this.techniqueArea() : 9);
             if (target) {
               shot.target = target.id;
               shot.retargeted = true;
@@ -1863,7 +1951,8 @@
           if (d < shot.speed * dt + 0.5 * (shot.visualScale || 1)) {
             shot.life = 0;
             const priority = target.elite || target.boss || target.tower;
-            this.hurt(target, shot.damage * (shot.directed && priority ? 1.25 : 1), shot.skillId, false, shot.reportSource);
+            const impactDamage = shot.damage * (shot.directed && priority ? 1.25 : 1);
+            this.hurt(target, impactDamage, shot.skillId, false, shot.reportSource);
             if (shot.area > 0)
               for (const e of s.enemies)
                 if (e !== target && e.hp > 0 && distance(e, target) < shot.area)
@@ -1875,7 +1964,7 @@
               radius: shot.area || 0.6 * (shot.visualScale || 1),
               visualScale: shot.visualScale || 1,
             });
-            this.bounceShot(shot, target);
+            this.bounceShot(shot, target, impactDamage);
           } else {
             shot.x += ((target.x - shot.x) / (d || 1)) * shot.speed * dt;
             shot.z += ((target.z - shot.z) / (d || 1)) * shot.speed * dt;
@@ -2041,6 +2130,7 @@
       crowdDirection,
       clearPath,
       supportEffect,
+      techniqueRankArea,
       describeTechnique,
     };
     WORLD_SYSTEM.install(result, { walkable, mapFor, hash, skills });

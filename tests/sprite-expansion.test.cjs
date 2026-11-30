@@ -107,7 +107,7 @@ test('detailed portraits use their own sheets and techniques choose available at
 
 test('the imported GIFs supply movement, jumps and all four attack slots to the world and menus', () => {
   const imported = Object.entries(box.window.SPRITE_DATA).filter(([, s]) => s.sourcePack);
-  assert.equal(imported.length, 88);
+  assert.equal(imported.length, 108);
   for (const [name, s] of imported) {
     assert.equal(box.window.PORTRAIT_DATA[name], undefined, name + ' has a stale menu override');
     assert.equal(s.actions.walk.length, name === 'GigaSeadramon' ? 4 : 3);
@@ -129,4 +129,17 @@ test('Ultimate flight and hover cycles animate at rest and SkullGreymon uses its
   assert.equal(data.Cyberdramon.sourcePack, 'GIFs Ultimate');
   assert.equal(data.SkullGreymon.sourcePack, 'GIFs Ultimate');
   assert.deepEqual(data.SkullGreymon.actions.idle, data.SkullGreymon.actions.walk.slice(0, 1));
+});
+
+test('MAS REWORKS assigns custom movement cycles to the matching Digimon', () => {
+  const data = box.window.SPRITE_DATA;
+  assert.equal(Object.values(data).filter((s) => s.sourcePack === 'MAS REWORKS').length, 21);
+  for (const name of ['Birdramon', 'Biyomon', 'Saberdramon', 'Candlemon', 'Scorpiomon']) {
+    assert.equal(data[name].sourcePack, 'MAS REWORKS');
+    assert.deepEqual(data[name].actions.idle, data[name].actions.walk);
+  }
+  for (const name of ['Raremon', 'Seadramon', 'Tyrannomon', 'Dorugamon']) {
+    assert.equal(data[name].sourcePack, 'MAS REWORKS');
+    assert.deepEqual(data[name].actions.idle, data[name].actions.walk.slice(0, 1));
+  }
 });

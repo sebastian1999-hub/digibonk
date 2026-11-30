@@ -1,6 +1,6 @@
 import { frameTechnique } from './technique-art.js';
 
-export function renderBook(host, run, mode = 'techniques', family = 'all') {
+export function renderBook(host, run, mode = 'techniques', family = 'all', unlockedRelics = []) {
   host.replaceChildren();
   const skills = window.SkillSystem,
     C = window.DigibonkCore,
@@ -48,9 +48,15 @@ export function renderBook(host, run, mode = 'techniques', family = 'all') {
       heading.textContent = item.name;
       const owned = run?.s.relics.find((r) => r.id === item.id);
       badge.textContent =
-        (item.legendary ? 'LEGENDARIO ÚNICO' : 'RELIQUIA · RANGOS 1–3') +
+        (item.unlockEgg
+          ? (unlockedRelics.includes(item.id) ? 'DESBLOQUEADA' : 'BLOQUEADA') + ' · ' + item.unlockEgg
+          : item.legendary ? 'LEGENDARIO ÚNICO' : 'RELIQUIA · RANGOS 1–3') +
         (owned ? ' · EQUIPADO' : '');
       text.textContent = item.description(owned?.rank || 1);
+      if (item.unlockEgg && !unlockedRelics.includes(item.id))
+        text.textContent += ` Termina una partida con ${DigibonkLoot.passiveRelicScore} puntos o más empezando con ${item.unlockEgg}.`;
+      else if (item.unlockEgg && !owned)
+        text.textContent += ' Puede aparecer en cofres épicos. Una copia por partida.';
       card.append(img, badge, heading, text);
       host.append(card);
     }

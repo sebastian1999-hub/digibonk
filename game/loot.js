@@ -321,6 +321,23 @@
         ' puntos de probabilidad de cofre por enemigo normal o élite. Se suma al Radar de tesoros.',
     },
   );
+  const passiveRelicScore = 800;
+  for (const [egg, id, name, art, text] of [
+    ['Choromon', 'choromon-relic', 'Ficha de segunda mano', 'battery', 'Da una renovación de tarjetas al recogerla.'],
+    ['Zurumon', 'zurumon-relic', 'Dado de riesgo', 'risk', 'Permite arriesgar un premio de cofre con un 20 % de éxito. Con Zurumon, suma 10 puntos porcentuales a su probabilidad.'],
+    ['Pabumon', 'pabumon-relic', 'Núcleo de fuerza vital', 'vitality-chip', 'Añade al daño el 1 % de tu vida máxima. Se suma a Fuerza vital.'],
+    ['Petitmon', 'petitmon-relic', 'Llave del límite', 'xp-chip', 'Sube en 25 niveles el límite de esta partida.'],
+    ['Nyokimon', 'nyokimon-relic', 'Semilla de archivo', 'regen-chip', 'Suma 0,15 puntos porcentuales a la probabilidad de obtener una carta de datos por baja.'],
+    ['Botamon', 'botamon-relic', 'Colmillo feroz', 'critical-chip', 'Suma 0,4 al multiplicador de daño crítico.'],
+    ['Yuramon', 'yuramon-relic', 'Señuelo de la horda', 'magnet-chip', 'Aumenta en 25 el máximo de enemigos vivos en la isla y los portales.'],
+    ['Mokumon', 'mokumon-relic', 'Pase del mercado negro', 'boss-hunter', 'Da acceso a las técnicas del Mercado negro de Wizardmon.'],
+    ['Pichimon', 'pichimon-relic', 'Cápsula de enjambre', 'magnet-chip', 'Añade tres unidades de recolector al recogerla.'],
+    ['Poyomon', 'poyomon-relic', 'Emisor de ráfaga', 'haste-chip', 'Añade un proyectil o golpe extra. Las técnicas en área admiten hasta dos extras.'],
+    ['Punimon', 'punimon-relic', 'Insignia de especialización', 'power-chip', 'Con una sola técnica, aumenta en 10 puntos porcentuales la eficacia de las mejoras de estadísticas.'],
+    ['YukimiBotamon', 'yukimi-relic', 'Freno de precisión', 'swift-chip', 'Permite detener la ruleta de cofres para elegir rareza. La ruleta gira un 15 % más despacio.'],
+  ]) {
+    relics.push({ id, name, art, unlockEgg: egg, unique: true, icon: '◆', theme: 'mint', description: () => text });
+  }
   const companions = [
     {
       id: 'Terriermon',
@@ -348,7 +365,7 @@
     },
   ];
   const icon = (id) => 'assets/loot/' + (relics.find((r) => r.id === id)?.art || id) + '.png';
-  const api = { relics, companions, icon, statRelicRanks, maxRelics: Infinity, maxRank: Infinity };
+  const api = { relics, companions, icon, statRelicRanks, passiveRelicScore, maxRelics: Infinity, maxRank: Infinity };
   if (typeof module !== 'undefined') module.exports = api;
   else root.DigibonkLoot = api;
 })(typeof window !== 'undefined' ? window : globalThis);

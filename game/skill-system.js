@@ -99,6 +99,13 @@
     Impmon: 'dark-pulse',
     Taomon: 'flower-cannon',
     Sakuyamon: 'flower-cannon',
+    Valkyrimon: 'normal-nova',
+    Puppetmon: 'normal-nova',
+    Pharaohmon: 'normal-nova',
+    Gryphonmon: 'normal-barrage',
+    Crossmon: 'normal-barrage',
+    MegaGargomon: 'normal-barrage',
+    'Imperialdramon (Fighter Mode)': 'normal-barrage',
   };
   const styles = {
     bubble: 'bubble',
@@ -162,7 +169,14 @@
     ['sonic-jab', 'Puño sónico', 'beast', 1, 1.3, 5, 'cone', 'sonic-fist'],
     ['earthquake', 'Terremoto', 'beast', 3, 2.05, 9, 'ring', 'earthquake'],
   ];
-  for (const [id, name, family, stage, power, cooldown, pattern, visual, status] of nextOrder) {
+  const normalAttacks = [
+    ['normal-pulse', 'Pulso de datos', 'neutral', 1, 1.15, 5, 'volley', 'wind-cutter'],
+    ['normal-wave', 'Onda de choque', 'neutral', 2, 1.75, 7, 'ring', 'digital-grid'],
+    ['normal-impact', 'Impacto de datos', 'neutral', 3, 2.15, 9, 'pillar', 'metal-impact'],
+    ['normal-barrage', 'Ráfaga de datos', 'neutral', 4, 2.05, 10, 'volley', 'laser-barrage'],
+    ['normal-nova', 'Nova de datos', 'neutral', 4, 2.65, 11, 'ring', 'digital-grid'],
+  ];
+  for (const [id, name, family, stage, power, cooldown, pattern, visual, status] of [...nextOrder, ...normalAttacks]) {
     const color = {
       fire: '#ff9c3b',
       water: '#74dbff',
@@ -173,6 +187,7 @@
       holy: '#fff2b5',
       machine: '#f8b5f3',
       beast: '#edc09a',
+      neutral: '#bde4d4',
     }[family];
     skills[id] = {
       id,
@@ -203,7 +218,7 @@
     holy: 'Sagrado',
     machine: 'Máquina',
     beast: 'Combate',
-    neutral: 'Neutral',
+    neutral: 'Normal',
     any: 'Apoyo',
   };
   const patternNames = {
@@ -298,7 +313,7 @@
       !p.isEgg &&
       p.stage >= skill.stage &&
       (skill.family === 'any' ||
-        skill.family === 'neutral' ||
+        skill.id === 'bubble' ||
         skill.family === family(p.species) ||
         signatureIds[p.species] === skill.id)
     );

@@ -40,6 +40,25 @@ function enemy(id = 99, x = 2, z = 0) {
   };
 }
 
+test('rank cards describe only the gains that the selected technique receives', () => {
+  const r = fresh();
+  const p = r.s.player;
+  p.weapons = [
+    { id: 'fire-tower', rank: 3 },
+    { id: 'wind-cutter', rank: 8 },
+    { id: 'heal', rank: 1 },
+    { id: 'guard', rank: 1 },
+  ];
+  const describe = (weapon, ranks = 1) => r.weaponRankDescription({ weapon, ranks });
+  assert.match(describe('fire-tower'), /Daño por impacto.*\nRecarga.*\nRadio de impacto.*\n\+1 repetición/);
+  assert.doesNotMatch(describe('wind-cutter', 4), /Radio|repetición/);
+  assert.equal(describe('wind-cutter', 4), describe('wind-cutter', 1));
+  assert.match(describe('heal'), /Curación de vida máxima 11,2 % → 12,4 %\nRecarga/);
+  assert.match(describe('guard'), /Duración 4,2 s → 4,4 s\nRecarga/);
+  r.attackHaste = () => 1000;
+  assert.doesNotMatch(describe('wind-cutter'), /Recarga/);
+});
+
 test('extra projectiles add one real hit to every damage technique against a single enemy', () => {
   for (const skill of Object.values(skills.skills).filter((k) => k.kind === 'damage')) {
     const hits = [];

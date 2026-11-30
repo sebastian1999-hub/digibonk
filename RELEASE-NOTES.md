@@ -1,3 +1,19 @@
+## 1.49.0 · Reliquias de linaje y balance de técnicas
+
+- Cada huevo desbloquea su propia reliquia al terminar una partida con 800 puntos o más. Las reliquias desbloqueadas pueden aparecer en cofres épicos de futuras partidas. Consulta cada requisito en Objetos y desbloqueos.
+
+- Pabumon sustituye Rebote evolutivo por Fuerza vital. El 3 % de su vida máxima se suma al daño desde que eclosiona. La ficha de equipo muestra la bonificación actual.
+- El panel de estadísticas de partida estrena un marco azul con cinco compartimentos.
+
+- Rebote digital ofrece uno, dos o tres rebotes desde calidad rara. Los proyectiles dirigidos rebotan más lejos y más rápido, conservan el 90 % del daño por salto y pueden gastar un rebote sobrante para rematar a un élite, jefe o torre con un impacto del 35 %.
+- El tipo Normal incorpora cinco técnicas entre Rookie y Mega. Los siete Mega de este tipo reciben Nova de datos o Ráfaga de datos como firma.
+
+- Las cartas de subida de rango muestran cuánto mejora la técnica, con el daño, la recarga, el radio, las repeticiones, la curación o la duración según corresponda.
+
+- La isla y los portales preparan los sprites de los primeros enemigos durante la carga para reducir los tirones al empezar a jugar.
+
+- 21 Digimon estrenan animaciones de ataque, salto y desplazamiento. Birdramon, Biyomon y Saberdramon vuelan, Candlemon flota, Raremon se arrastra, Scorpiomon nada y Seadramon serpentea.
+
 ## 1.48.0 · El Rey del Albornoz
 
 - Tras cerrar los seis portales, activa el sello de la corona para invocar al Rey del Albornoz como jefe final. Su trono flota y sus gafas brillan al atacar.

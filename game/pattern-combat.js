@@ -54,7 +54,7 @@
         radius =
           (skill.pattern === 'ring' ? 5 : skill.pattern === 'cone' ? 7 : 3.5) *
           radiusScale *
-          (1 + (rank - 1) * 0.035),
+          C.techniqueRankArea(rank),
         targets = this.combatTargets(s.enemies);
       if (skill.pattern === 'volley') {
         for (const e of [nearest])

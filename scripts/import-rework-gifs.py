@@ -22,6 +22,7 @@ ALIASES = {
     'lilymon': 'Lillymon',
     'metalgreymon(virus)': 'MetalGreymon (Virus)',
     'metaltyranomon': 'MetalTyrannomon',
+    'tyranomon': 'Tyrannomon',
     'machgaomon': 'MachGaogamon',
     'miragegaomon': 'MirageGaogamon',
     'valkyridramon': 'Valkyrimon',
@@ -48,6 +49,10 @@ RIGHT_FACING = {
     'MetalGarurumon (Black)': {'caminar', 'atacar'},
     'Pharaohmon': {'atacar'},
     'Phantomon': {'atacar'},
+    'Frigimon': {'atacar', 'saltar'},
+    'Gaogamon': {'saltar'},
+    'Knightmon': {'atacar'},
+    'Scorpiomon': {'saltar'},
 }
 
 
@@ -74,7 +79,7 @@ def build_species(name, folder, previous, output, pack_name):
         if action in clips:
             raise ValueError(f'{folder}: duplicate {action} animation')
         clips[action] = read_clip(path, action in RIGHT_FACING.get(name, ()))
-    movement = clips.keys() & {'caminar', 'volar', 'flotar'}
+    movement = clips.keys() & {'caminar', 'volar', 'flotar', 'arrastrarse', 'nadar', 'serpentear'}
     if len(movement) != 1 or clips.keys() != movement | {'atacar', 'saltar'}:
         raise ValueError(f'{folder}: expected movement, attack and jump')
     move = movement.pop()
@@ -129,7 +134,7 @@ def build_species(name, folder, previous, output, pack_name):
     path.parent.mkdir(parents=True, exist_ok=True)
     atlas.save(path, compress_level=9)
     walk, jump, attack = animations[move], animations['saltar'], animations['atacar']
-    rest = walk[:1] if move == 'caminar' else walk
+    rest = walk if move in {'volar', 'flotar', 'nadar'} else walk[:1]
     actions = dict(idle=rest, blink=rest, walk=walk, run=walk, flee=walk, jump=jump,
                    attack=attack, attack2=attack, attack3=attack, attack4=attack,
                    guard=attack[:1], shout=attack, angry=attack, train=jump, happy=jump,

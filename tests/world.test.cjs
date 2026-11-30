@@ -803,9 +803,9 @@ test('a full build keeps the previous signature unless the player chooses to rep
   assert.deepEqual(restored.s.player.weapons[0], original[0]);
 });
 
-test('ricochet starts at rare, scales by quality beyond the previous cap', () => {
+test('ricochet starts at rare and scales by quality beyond the previous cap', () => {
   const r = fresh(),
-    base = { id: 'ricochet', stat: 'ricochets', amount: 1, minQuality: 2 };
+    base = C.upgrades.find((upgrade) => upgrade.id === 'ricochet');
   assert.deepEqual(
     r.shopQualityPool(base, 4).map((c) => [c.quality, c.amount]),
     [
@@ -822,6 +822,21 @@ test('ricochet starts at rare, scales by quality beyond the previous cap', () =>
   assert.equal(r.shopQualityPool(base, 4).length, 3);
   const copy = new C.Run(null, { saved: r.snapshot() });
   assert.equal(copy.s.player.ricochets, 6);
+});
+test('directed ricochets cross wider gaps and can spend a remaining bounce to finish a priority target', () => {
+  const r = fresh();
+  const first = mob(4), shielded = { ...mob(8), id: 91, shielded: true },
+    elite = { ...mob(19), id: 92, elite: true };
+  r.s.enemies = [first, shielded, elite];
+  const shot = { directed: true, damage: 100, speed: 24, bouncesLeft: 2, skillId: 'energy-bolt' };
+  r.bounceShot(shot, first, 100);
+  assert.equal(shot.target, elite.id);
+  assert.equal(shot.damage, 90);
+  assert.equal(shot.speed, 24 * 1.35);
+  const before = elite.hp;
+  r.bounceShot(shot, elite, 90 * 1.25);
+  assert.equal(elite.hp, before - Math.round(90 * 1.25 * 0.35));
+  assert.equal(first.hp, 200);
 });
 test('projectile impacts bounce once to a different target and preserve damage falloff', () => {
   const r = fresh(),

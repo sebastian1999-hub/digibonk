@@ -404,11 +404,9 @@
       if (!r || s.enemies.filter((e) => e.hp > 0).length >= 150 + this.enemyCapBonus())
         return false;
       const pressure = r.pressure,
-        baseStage = B.realm(pressure, wave).stage,
-        stage = baseStage,
-        pool = [...C.species.values()].filter(
-          (c) => c.stage === stage && c.id !== 'Devimon' && c.id !== s.player.species,
-        );
+        stats = B.realm(pressure, wave),
+        stage = stats.stage,
+        type = this.enemyCohort(stage);
       for (let i = 0; i < 32; i++) {
         const a = this.random() * Math.PI * 2,
           radius = 38 + this.random() * 12,
@@ -416,10 +414,7 @@
           z = s.player.z + Math.sin(a) * radius;
         if (Math.abs(x) > W.WORLD - 6 || Math.abs(z) > W.WORLD - 6) continue;
         if (!base.walkable(x, z, s.mapSeed, 0.6)) continue;
-        const cohort = Math.floor(s.time / 35),
-          type = pool[((base.hash(0, stage, s.mapSeed) >>> 0) + cohort) % pool.length],
-          stats = B.realm(pressure, wave, stage),
-          elite = this.random() < stats.eliteChance,
+        const elite = this.random() < stats.eliteChance,
           hp = stats.hp * (elite ? 1.4 : 1);
         s.enemies.push({
           id: s.nextId++,

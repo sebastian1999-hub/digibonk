@@ -235,7 +235,7 @@
       const p = this.s.player;
       const rank = Math.max(1, ...p.weapons.map((w) => w.rank));
       return (
-        p.damage *
+        this.attackDamage() *
         (1 + Math.max(0, p.stage - 1) * 0.25) *
         (1 + (rank - 1) * 0.15) *
         (p.rallyLeft > 0 ? 1.25 : 1)

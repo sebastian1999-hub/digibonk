@@ -54,7 +54,7 @@ test('training affects new runs once and starts with one full evolution line', (
 test('new objects appear in every chest quality and apply real stats', () => {
   const L = require('../game/loot'),
     r = new C.Run('Botamon');
-  assert.equal(L.relics.length, 48);
+  assert.equal(L.relics.length, 60);
   for (const q of [1, 2, 3, 4])
     assert.ok(
       r.chestPool().some((c) => c.quality === q && L.relics.find((d) => d.id === c.item)?.stat),
@@ -69,6 +69,48 @@ test('new objects appear in every chest quality and apply real stats', () => {
     assert.ok(run.choose('take'));
     assert.ok(run.s.player[def.stat] > before, def.id);
   }
+});
+
+test('each egg unlocks its unique epic relic at 800 final points and shares it with future builds', () => {
+  const L = require('../game/loot'), profile = P.fresh();
+  const unlocked = L.relics.filter((r) => r.unlockEgg);
+  assert.deepEqual(new Set(unlocked.map((r) => r.unlockEgg)), new Set(C.eggChoices.map((egg) => egg.id)));
+  const run = new C.Run('Botamon');
+  run.s.hatch = 0;
+  for (const item of unlocked) {
+    const result = { egg: item.unlockEgg, player: { species: 'WarGreymon' }, done: true, score: 800 };
+    assert.equal(P.unlockPassiveRelic(profile, { ...result, score: 799, time: 800 }), null);
+    assert.equal(P.unlockPassiveRelic(profile, { ...result, done: false }), null);
+    assert.equal(run.chestPool().some((card) => card.item === item.id), false);
+    assert.equal(P.unlockPassiveRelic(profile, result), item);
+    assert.equal(P.unlockPassiveRelic(profile, result), null);
+    run.s.unlockedRelics = [...profile.unlockedRelics];
+    const card = run.chestPool().find((card) => card.item === item.id);
+    assert.equal(card.quality, 3);
+    run.s.choice = { kind: 'chest', cards: [card] };
+    assert.ok(run.choose(card.id));
+    assert.equal(run.chestPool().some((card) => card.item === item.id), false);
+  }
+  const saved = new C.Run(null, { saved: run.snapshot() });
+  assert.equal(saved.vitalityDamage(), saved.s.player.maxHp * 0.01);
+  assert.equal(saved.enemyCapBonus(), 25);
+  assert.equal(saved.maxLevel(), 425);
+  assert.equal(saved.s.eggPassive.refresh, 1);
+  assert.equal(saved.s.player.orbits, 3);
+  assert.equal(saved.s.player.projectileBonus, 1);
+  assert.equal(saved.hasBlackMarket(), true);
+  assert.equal(saved.chestChoices().roll.precision, true);
+  assert.equal(saved.riskChance(), 0.2);
+  assert.equal(saved.criticalMultiplier(), 4);
+  saved.s.player.weapons = [{ id: 'bubble', rank: 1, clock: 0 }];
+  assert.equal(saved.specialistRate(), 0.1);
+  saved.random = () => 0;
+  saved.dropDataCard({ x: 1, z: 1 });
+  assert.equal(saved.s.gems.at(-1).dataCard, 1);
+  const pabumon = new C.Run('Pabumon');
+  pabumon.s.hatch = 0;
+  pabumon.s.relics = [{ id: 'pabumon-relic', rank: 1 }];
+  assert.equal(pabumon.vitalityDamage(), 4);
 });
 
 test('chosen unlocked lines evolve automatically and survive save/resume through every stage', () => {

@@ -114,7 +114,6 @@ test('Zurumon exclusively gambles once, with linear 20–50% chance, and persist
 });
 test('phase passives stack with cards, support advanced starts and never duplicate on load', () => {
   for (const [egg, stat] of [
-    ['Pabumon', 'ricochets'],
     ['Poyomon', 'projectileBonus'],
   ]) {
     let r = fresh(egg);
@@ -264,6 +263,43 @@ test('Nyokimon drops collectible rarity cards with readable icons and announces 
   for (let i = 1; i <= 4; i++)
     assert.ok(fs.existsSync(require.resolve('../game/assets/data-card-' + i + '.svg')));
 });
+test('Pabumon converts maximum health into attack damage without storing the bonus twice', () => {
+  let r = fresh('Pabumon');
+  const base = r.s.player.damage;
+  close(r.attackDamage(), base + 3);
+  grant(r, { type: 'stat', stat: 'maxHp', amount: 400 });
+  r.s.player.hp = 1;
+  r = copy(r);
+  assert.equal(r.s.player.damage, base);
+  close(r.attackDamage(), base + 15);
+  assert.match(r.passiveInfo(), /\+15 de daño/);
+  r.s.spawnClock = r.s.nextBoss = 100;
+  r.s.player.basicClock = 0;
+  r.s.player.invulnerable = 10;
+  r.s.enemies = [{ id: 99, hp: 200, maxHp: 200, x: r.s.player.x + 2, z: r.s.player.z,
+    stage: 0, speed: 0, shotClock: 10 }];
+  const attacks = [];
+  r.hurt = (_target, damage, _skill, _periodic, source) => attacks.push([source, damage]);
+  r.update(0.01);
+  assert.deepEqual(attacks, [['basic', (base + 15) * 0.75]]);
+  close(r.s.shots[0].damage, (base + 15) * 0.65 * 1.6);
+  close(fresh('Botamon').attackDamage(), base);
+});
+
+test('Pabumon keeps card rebounces when migrating off the old evolution passive', () => {
+  const r = fresh('Pabumon');
+  const saved = r.snapshot();
+  delete saved.eggPassive.vitality;
+  saved.eggPassive.phase = 4;
+  saved.player.stage = 3;
+  saved.player.ricochets = 6;
+  const migrated = new C.Run(null, { saved });
+  assert.equal(migrated.s.player.ricochets, 2);
+  migrated.s.player.stage = 4;
+  migrated.syncEggPhase();
+  assert.equal(copy(migrated).s.player.ricochets, 2);
+});
+
 test('Yuramon increases actual main-map spawn cap and preserves the horde on load', () => {
   let r = fresh('Yuramon');
   r.s.level = 100;

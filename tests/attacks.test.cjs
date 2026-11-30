@@ -36,7 +36,7 @@ function fresh() {
   return r;
 }
 test('fourteen new attacks have distinct visual profiles and a compatible evolution', () => {
-  assert.equal(Object.keys(skills.skills).length, 64);
+  assert.equal(Object.keys(skills.skills).length, 69);
   for (const id of added) {
     const s = skills.skills[id];
     assert.equal(s.kind, 'damage');
@@ -107,6 +107,34 @@ test('existing adult saves migrate signatures without losing rank, life, money o
       loaded.s.player.weapons,
     );
   }
+});
+test('Normal Megas gain Mega signatures and older full builds choose whether to make room', () => {
+  const neutralMegas = [...C.species.values()].filter((p) => p.stage === 4 && skills.family(p.id) === 'neutral');
+  assert.equal(neutralMegas.length, 7);
+  assert.deepEqual(new Set(neutralMegas.map((p) => C.signature(p.id).pattern)), new Set(['ring', 'volley']));
+  for (const p of neutralMegas) {
+    const skill = C.signature(p.id);
+    assert.equal(skill.stage, 4, p.id);
+    assert.equal(skill.family, 'neutral', p.id);
+    assert.ok(skills.compatible({ species: p.id, stage: 4 }, skill));
+    assert.equal(skills.compatible({ species: 'WarGreymon', stage: 4 }, skill), false);
+  }
+  const run = fresh();
+  Object.assign(run.s.player, {
+    species: 'MegaGargomon',
+    stage: 4,
+    weapons: ['bubble', 'guard', 'heal', 'haste'].map((id) => ({ id, rank: 3, clock: 10 })),
+  });
+  const saved = run.snapshot();
+  delete saved.normalSignatureRevision;
+  const restored = new C.Run(null, { saved });
+  restored.update(0.01, {});
+  assert.equal(restored.s.choice.kind, 'replace');
+  assert.equal(restored.s.choice.cards[0].weapon, 'normal-barrage');
+  assert.deepEqual(restored.s.player.weapons, saved.player.weapons);
+  restored.choose('keep-weapons');
+  restored.update(0.01, {});
+  assert.equal(restored.s.choice, null);
 });
 test('new ranged and melee techniques really damage targets and keep projectiles bounded', () => {
   for (const id of added) {

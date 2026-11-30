@@ -88,7 +88,8 @@ test('epic rewards grant three copies and remain available at higher ranks', () 
   assert.equal(r.canRiskChest(), true);
   assert.ok(r.choose(r.s.choice.cards[0].id));
   assert.equal(r.s.relics[0].rank, 3);
-  r.s.relics = require('../game/loot').relics.map((x) => ({ id: x.id, rank: 3 }));
+  r.s.relics = require('../game/loot').relics.filter((item) => !item.unique)
+    .map((item) => ({ id: item.id, rank: 3 }));
   r.s.buddies = require('../game/loot').companions.map((x) => ({ species: x.id, clock: 0 }));
   r.s.choice = r.chestChoices();
   reveal(r);

@@ -22,7 +22,7 @@
           area: 'área de las técnicas',
           shieldRatio: 'vida máxima como escudo',
           projectileBonus: 'golpes o proyectiles extra',
-          ricochets: 'rebotes de proyectil (80 % de daño por rebote)',
+          ricochets: 'rebotes de proyectil',
           orbits: 'recolectores de experiencia (cada 3 se fusionan)',
         },
         icons = {
@@ -88,6 +88,10 @@
           ' de ' +
           labels[base.stat] +
           '.';
+        if (base.stat === 'ricochets') {
+          card.text = `+${delta} ${delta === 1 ? 'rebote' : 'rebotes'} por proyectil.\n` +
+            'Las técnicas dirigidas conservan el 90 % del daño al rebotar. Sin otro blanco, un rebote libre suma un remate del 35 % contra élites, jefes y torres.';
+        }
         if (base.id === 'heart') {
           card.heal = 25 * q;
           card.text += ' Recupera ' + card.heal + ' de vida.';
@@ -154,14 +158,15 @@
       const s = this.s,
         cards = [];
       for (const item of L.relics) {
+        if (!this.canFindRelic(item)) continue;
         const owned = s.relics.find((r) => r.id === item.id),
           rank = owned?.rank || 0;
-        for (let q = item.legendary ? 4 : 1; q <= (item.legendary ? 4 : 3); q++)
+        for (let q = item.legendary ? 4 : item.unique ? 3 : 1; q <= (item.legendary ? 4 : 3); q++)
           cards.push({
             id: 'relic-' + item.id + '-q' + q,
             type: 'artifact',
             item: item.id,
-            rank: rank + (item.legendary ? 1 : q),
+            rank: rank + (item.legendary || item.unique ? 1 : q),
             quality: q,
             icon: item.icon,
             iconPath: L.icon(item.id),
@@ -169,6 +174,7 @@
             title: item.name,
             rarity: qualities[q].name,
             text:
+              item.unique ? item.description() + ' Una copia por partida.' :
               item.description(rank + (item.legendary ? 1 : q)) +
               ' Acumulación ' +
               rank +
@@ -263,12 +269,13 @@
           riskUsed: false,
           empty: false,
           pool,
-          odds: this.hasEggPassive('YukimiBotamon')
+          odds: (this.hasEggPassive('YukimiBotamon') || this.relicRank('yukimi-relic'))
             ? this.precisionWheelOdds(pool)
             : this.chestOdds(pool),
           riskChance: this.riskChance(),
-          precision: this.hasEggPassive('YukimiBotamon'),
-          wheelSpeed: 2.4 * (1 - 0.25 * Math.max(0, Math.min(1, (this.s.level - 1) / 399))),
+          precision: this.hasEggPassive('YukimiBotamon') || this.relicRank('yukimi-relic') > 0,
+          wheelSpeed: 2.4 * (1 - 0.25 * Math.max(0, Math.min(1, (this.s.level - 1) / 399))) *
+            (1 - 0.15 * this.relicRank('yukimi-relic')),
         },
       };
     };
@@ -314,7 +321,7 @@
     p.canRiskChest = function () {
       const c = this.s.choice;
       return !!(
-        this.hasEggPassive('Zurumon') &&
+        (this.hasEggPassive('Zurumon') || this.relicRank('zurumon-relic') > 0) &&
         c?.kind === 'chest' &&
         c.roll?.phase === 'revealed' &&
         c.roll.source !== 'shop' &&

@@ -466,9 +466,10 @@ function openGear() {
   const techniques = $('#gear-techniques');
   renderTechniqueDevice(techniques, p);
   const numberStat = (v) => Number(v.toFixed(2)).toLocaleString('es-ES');
+  const damage = run.attackDamage() * (p.rallyLeft > 0 ? 1.25 : 1);
   const stats = [
     ['Vida', numberStat(p.hp) + ' / ' + numberStat(p.maxHp)],
-    ['Daño', numberStat(p.damage * (p.rallyLeft > 0 ? 1.25 : 1))],
+    ['Daño', numberStat(damage)],
     [
       'Probabilidad de crítico',
       numberStat(Math.min(0.85, p.crit + (p.focusLeft > 0 ? 0.15 : 0)) * 100) + ' %',
@@ -483,7 +484,7 @@ function openGear() {
     ['Velocidad de ataque', '×' + numberStat(run.attackHaste())],
     [
       'DPS básico sin críticos',
-      numberStat(p.damage * (p.rallyLeft > 0 ? 1.25 : 1) * 1.5 * run.attackHaste()),
+      numberStat(damage * 1.5 * run.attackHaste()),
     ],
     ['Regeneración', numberStat(p.regen) + ' / s'],
     ['Área de técnicas', numberStat(p.area * 100) + ' %'],
@@ -533,7 +534,7 @@ function refreshBook() {
   $('#book-techniques').classList.toggle('primary', bookMode === 'techniques');
   $('#book-relics').classList.toggle('primary', bookMode === 'relics');
   $('#book-states').classList.toggle('primary', bookMode === 'states');
-  renderBook($('#book-grid'), run, bookMode, $('#book-family').value);
+  renderBook($('#book-grid'), run, bookMode, $('#book-family').value, progression.unlockedRelics);
 }
 $('#book-toggle').onclick = () => {
   bookWasPaused = paused;
@@ -679,6 +680,7 @@ function begin(egg) {
 }
 
 function activate() {
+  run.s.unlockedRelics = [...(progression.unlockedRelics || [])];
   document.body.dataset.screen = 'game';
   music.start();
   specialQueued = false;
@@ -750,6 +752,13 @@ $('#save-menu').onclick = () => {
 
 let META_KEY = 'digibonk.progression.v1',
   progression = read(META_KEY, null) || DigibonkProgression.fresh();
+function recoverPassiveUnlocks() {
+  let changed = false;
+  for (const entry of read(HISTORY_KEY, []))
+    if (DigibonkProgression.unlockPassiveRelic(progression, { ...entry, done: true })) changed = true;
+  if (changed) store(META_KEY, progression);
+}
+recoverPassiveUnlocks();
 function bankBits() {
   if (run) {
     DigibonkProgression.claim(progression, run.s);
@@ -870,6 +879,7 @@ cloud.onChange = (uid) => {
   RUN_KEY = uid ? 'digibonk.run.v1:' + uid : 'digibonk.run.v1';
   RECORDS_KEY = uid ? 'digibonk.records.v1:' + uid : 'digibonk.records.v1';
   HISTORY_KEY = uid ? 'digibonk.history.v1:' + uid : 'digibonk.history.v1';
+  recoverPassiveUnlocks();
   records = read(RECORDS_KEY, []);
   run = null;
   showHome();
@@ -1283,7 +1293,7 @@ function showChoice() {
         text = document.createElement('p'),
         pick = document.createElement('span');
       title.textContent = card.title;
-      text.textContent = card.text;
+      text.textContent = card.type === 'weapon-rank' ? run.weaponRankDescription(card) : card.text;
       pick.textContent = i + 1 + ' · ELEGIR';
       pick.className = 'pick-label';
       button.append(title, text, pick);
@@ -1315,10 +1325,13 @@ function updateOverlays() {
 }
 
 function end() {
-  bankBits();
   $('#portal-timer').hidden = true;
   if (!run) return;
   const s = run.s;
+  const unlocked = DigibonkProgression.unlockPassiveRelic(progression, s);
+  bankBits();
+  $('#result-unlock').hidden = !unlocked;
+  $('#result-unlock').textContent = unlocked ? 'Reliquia desbloqueada · ' + unlocked.name : '';
   $('#style-panel').hidden = true;
   $('#equipment-strip').hidden = true;
   store(HISTORY_KEY, recordRun(read(HISTORY_KEY, []), s, DigibonkProgression.reward(s)));

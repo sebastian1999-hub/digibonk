@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const loot = typeof module !== 'undefined' ? require('./loot') : root.DigibonkLoot;
   const stats = {
     damage: { name: 'Fuerza', step: 0.06 },
     haste: { name: 'Velocidad de ataque', step: 0.05 },
@@ -10,6 +11,7 @@
       bits: 0,
       eggs: { Botamon: { damage: 0, haste: 0, maxHp: 0, speed: 0 } },
       claimed: {},
+      unlockedRelics: [],
     }),
     level = (e) => Object.keys(stats).reduce((n, k) => n + (e?.[k] || 0), 0),
     cost = (e, k) => 60 + 40 * (e?.[k] || 0),
@@ -49,7 +51,16 @@
     m.claimed[s.id] = Math.max(old, amount);
     return delta;
   }
-  const api = { stats, fresh, level, cost, eggCost, buy, apply, reward, claim };
+  function unlockPassiveRelic(profile, run) {
+    if (!run.done || !Number.isFinite(run.score) || run.score < loot.passiveRelicScore) return null;
+    const item = loot.relics.find((relic) => relic.unlockEgg === run.egg);
+    if (!item) return null;
+    profile.unlockedRelics ??= [];
+    if (profile.unlockedRelics.includes(item.id)) return null;
+    profile.unlockedRelics.push(item.id);
+    return item;
+  }
+  const api = { stats, fresh, level, cost, eggCost, buy, apply, reward, claim, unlockPassiveRelic };
   if (typeof module !== 'undefined') module.exports = api;
   else root.DigibonkProgression = api;
 })(typeof window !== 'undefined' ? window : globalThis);

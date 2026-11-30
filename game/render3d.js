@@ -177,6 +177,7 @@ export class Renderer3D {
       cube: new THREE.BoxGeometry(1, 1, 1),
     };
     this.shadowTexture = this.makeShadow();
+    this.unitShadowGeometry = new THREE.PlaneGeometry(2.5, 2.5);
     this.shadowMat = new THREE.MeshBasicMaterial({
       map: this.shadowTexture,
       transparent: true,
@@ -606,6 +607,12 @@ export class Renderer3D {
       await frame();
     }
     const s = run?.s;
+    const encounterSprites = new Set([
+      s?.player.species,
+      s?.hatch > 0 ? s.egg : undefined,
+      ...(run?.upcomingEnemySprites?.() || []),
+    ]);
+    encounterSprites.delete(undefined);
     this.follow.set(
       s?.player.x || 0,
       C.heightAt(s?.player.x || 0, s?.player.z || 0, this.seed) + 1,
@@ -651,6 +658,17 @@ export class Renderer3D {
     }
     progress(0.92, 'Preparando gráficos');
     this.render(run, 0, { menu: !run, submit: false });
+    // A decoded atlas may still be missing from GPU memory after a scene change.
+    // Upload the first encounters while the loading screen is covering the scene.
+    for (const name of encounterSprites) {
+      const entry = this.atlases.entry(name);
+      if (!entry) continue;
+      await entry.ready;
+      if (entry.spec?.mipmaps) this.atlases.keepTexture(entry);
+      this.renderer.initTexture(entry.texture);
+      await frame();
+    }
+    if (encounterSprites.size) this.atlases.trimTextures?.();
     if (this.attackEffects?.warmupAsync)
       await this.attackEffects.warmupAsync(s || { mapSeed: this.seed }, frame);
     await frame();
@@ -921,7 +939,7 @@ export class Renderer3D {
           toneMapped: false,
         }),
       ),
-      shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.5), this.shadowMat);
+      shadow = new THREE.Mesh(this.unitShadowGeometry, this.shadowMat);
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.065;
     group.add(shadow, mesh);
@@ -1279,7 +1297,7 @@ export class Renderer3D {
         left,
         { hit: e.hit > 0, boss: e.boss },
       );
-      if (e.finalBoss) {
+        if (e.finalBoss) {
         const aura = this.pooled(
           'final-boss-aura',
           'ring',

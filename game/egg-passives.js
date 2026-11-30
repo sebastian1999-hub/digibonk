@@ -1,5 +1,6 @@
 (function (root) {
   'use strict';
+  const vitalityDamageRatio = 0.03;
   const definitions = {
     Choromon: [
       'Segunda mano',
@@ -10,8 +11,8 @@
       'Puede arriesgar una recompensa de cofre: 20 % de éxito inicial, hasta 50 % en nivel 400.',
     ],
     Pabumon: [
-      'Rebote evolutivo',
-      '+1 rebote por evolución. Cada rebote conserva el 80 % del daño.',
+      'Fuerza vital',
+      `Añade al daño de ataque el ${vitalityDamageRatio * 100} % de tu vida máxima.`,
     ],
     Petitmon: ['Más allá del límite', 'Puede alcanzar el nivel 450 y seguir eligiendo mejoras.'],
     Nyokimon: [
@@ -63,13 +64,25 @@
       return this.s.egg === egg && this.s.hatch <= 0;
     };
     p.maxLevel = function () {
-      return this.s.egg === 'Petitmon' ? 450 : 400;
+      return (this.s.egg === 'Petitmon' ? 450 : 400) + 25 * this.relicRank('petitmon-relic');
     };
     p.enemyCapBonus = function () {
-      return this.hasEggPassive('Yuramon') ? this.s.level : 0;
+      return (this.hasEggPassive('Yuramon') ? this.s.level : 0) + 25 * this.relicRank('yuramon-relic');
+    };
+    p.vitalityDamage = function () {
+      const rate = (this.hasEggPassive('Pabumon') ? vitalityDamageRatio : 0) +
+        0.01 * this.relicRank('pabumon-relic');
+      return this.s.player.maxHp * rate;
+    };
+    p.attackDamage = function () {
+      return this.s.player.damage + this.vitalityDamage();
     };
     p.passiveInfo = function () {
       const [name, description] = definitions[this.s.egg] || ['', ''];
+      if (this.hasEggPassive('Pabumon')) {
+        const bonus = this.vitalityDamage().toLocaleString('es-ES', { maximumFractionDigits: 2 });
+        return `${name} · ${description} Ahora aporta +${bonus} de daño.`;
+      }
       const progress =
         this.s.egg === 'Choromon'
           ? ` Cargas: ${this.s.eggPassive?.refresh ?? 1}.`
@@ -89,6 +102,12 @@
       this.s.eggPassive ??= { refresh: 1, phase, bonuses: {}, extra: {} };
       this.s.eggPassive.bonuses ??= {};
       this.s.eggPassive.extra ??= {};
+      const state = this.s.eggPassive;
+      if (this.s.egg === 'Pabumon' && !state.vitality) {
+        // Each recorded evolution previously granted exactly one passive bounce.
+        this.s.player.ricochets = Math.max(0, this.s.player.ricochets - (state.phase ?? 0));
+        state.vitality = true;
+      }
       this.syncEggPhase();
     };
     p.syncEggPhase = function () {
@@ -99,20 +118,29 @@
         gained = Math.max(0, phase - state.phase);
       if (!gained) return;
       if (this.hasEggPassive('Choromon')) state.refresh += gained;
-      if (this.hasEggPassive('Pabumon')) player.ricochets += gained;
       if (this.hasEggPassive('Poyomon')) player.projectileBonus += gained;
       if (this.hasEggPassive('Pichimon')) player.orbits *= 2 ** gained;
       state.phase = phase;
     };
     p.riskChance = function () {
-      return 0.2 + 0.3 * Math.max(0, Math.min(1, (this.s.level - 1) / 399));
+      const natural = 0.2 + 0.3 * Math.max(0, Math.min(1, (this.s.level - 1) / 399));
+      if (!this.relicRank('zurumon-relic')) return natural;
+      return this.hasEggPassive('Zurumon') ? natural + 0.1 : 0.2;
+    };
+    p.hasBlackMarket = function () {
+      return this.hasEggPassive('Mokumon') || this.relicRank('mokumon-relic') > 0;
+    };
+    p.specialistRate = function () {
+      return this.s.player.weapons.length === 1
+        ? (this.hasEggPassive('Punimon') ? 0.25 : 0) + 0.1 * this.relicRank('punimon-relic')
+        : 0;
     };
     p.criticalMultiplier = function () {
       return (
-        (this.hasEggPassive('Botamon') ? 3.6 : 1.8) +
+        (this.hasEggPassive('Botamon') ? 3.6 : 1.8) + 0.4 * this.relicRank('botamon-relic') +
         this.relicRank('critical-lens') *
           0.15 *
-          (this.hasEggPassive('Punimon') && this.s.player.weapons.length === 1 ? 1.25 : 1) +
+          (1 + this.specialistRate()) +
         Math.max(0, this.s.player.crit - 0.85)
       );
     };
@@ -124,17 +152,18 @@
       state.extra = {};
     };
     p.applySpecialist = function () {
-      if (!this.hasEggPassive('Punimon') || this.s.player.weapons.length !== 1) return;
+      const rate = this.specialistRate();
+      if (!rate) return;
       const state = this.s.eggPassive;
       for (const [key, value] of Object.entries(state.bonuses)) {
         const cap = key === 'speed' ? 15 : key === 'magnet' ? 24 : Infinity;
-        const extra = Math.max(0, Math.min(value * 0.25, cap - this.s.player[key]));
+        const extra = Math.max(0, Math.min(value * rate, cap - this.s.player[key]));
         state.extra[key] = extra;
         this.s.player[key] += extra;
       }
     };
     p.choices = function (kind = 'level') {
-      if (kind !== 'shop' || !this.hasEggPassive('Mokumon')) return choices.call(this, kind);
+      if (kind !== 'shop' || !this.hasBlackMarket()) return choices.call(this, kind);
       const available = Object.values(skills.skills).filter(
         (s) =>
           s.kind === 'damage' &&
@@ -164,7 +193,7 @@
     };
     p.canRefreshLevel = function () {
       return (
-        this.hasEggPassive('Choromon') &&
+        (this.hasEggPassive('Choromon') || this.relicRank('choromon-relic') > 0) &&
         this.s.choice?.kind === 'level' &&
         !this.s.choice.refreshed &&
         this.s.eggPassive.refresh > 0
@@ -181,7 +210,7 @@
         card = choice?.cards.find((c) => c.id === id);
       if (!card) return false;
       if (card.type === 'market-weapon') {
-        if (!this.hasEggPassive('Mokumon') || this.s.coins < card.price) return false;
+        if (!this.hasBlackMarket() || this.s.coins < card.price) return false;
         this.s.choice = this.weaponReplacement(card.weapon);
         this.s.choice.marketPrice = card.price;
         if (this.s.player.weapons.length < 4)
@@ -217,7 +246,8 @@
       return ok;
     };
     p.dropDataCard = function (enemy) {
-      if (!this.hasEggPassive('Nyokimon') || this.random() >= 0.0025) return;
+      const chance = (this.hasEggPassive('Nyokimon') ? 0.0025 : 0) + 0.0015 * this.relicRank('nyokimon-relic');
+      if (chance === 0 || this.random() >= chance) return;
       const n = this.random(),
         quality = n < 0.7 ? 1 : n < 0.93 ? 2 : n < 0.99 ? 3 : 4;
       this.s.gems.push({

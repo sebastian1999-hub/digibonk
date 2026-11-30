@@ -58,6 +58,12 @@
           player[stat] *= (1 + n * r) / (1 + n * old);
         }
         if (item.id === 'vitality-chip') player.hp = Math.min(player.maxHp, player.hp + 15 * delta);
+        if (item.id === 'pichimon-relic') player.orbits += 3 * delta;
+        if (item.id === 'poyomon-relic') player.projectileBonus += delta;
+        if (item.id === 'choromon-relic') {
+          const passive = this.s.eggPassive;
+          passive.refresh = (this.hasEggPassive('Choromon') ? passive.refresh : 0) + delta;
+        }
 
         player.speed = Math.min(15, player.speed);
         player.magnet = Math.min(24, player.magnet);
@@ -68,7 +74,7 @@
       const s = this.s;
       for (const e of [...s.enemies])
         if (e.hp > 0 && !e.shielded && dist(e, center) < radius)
-          this.hurt(e, s.player.damage * mult, skill, false, 'relic:' + relic);
+          this.hurt(e, this.attackDamage() * mult, skill, false, 'relic:' + relic);
       this.effect('burst', center.x, center.z, {
         skillId: skill,
         size: radius / 2,
@@ -95,7 +101,7 @@
           for (const e of s.enemies
             .filter((e) => e !== enemy && e.hp > 0 && !e.shielded && dist(e, enemy) < 7)
             .slice(0, 3)) {
-            this.hurt(e, p.damage * 0.9 * rank('storm-core'), 'energy-bolt', false, 'relic:storm-core');
+            this.hurt(e, this.attackDamage() * 0.9 * rank('storm-core'), 'energy-bolt', false, 'relic:storm-core');
             this.effect('burst', e.x, e.z, {
               skillId: 'energy-bolt',
               size: 1,
@@ -154,7 +160,7 @@
             x: target.x,
             z: target.z,
             radius: 5,
-            damage: p.damage * 2.5 * this.relicRank('meteor-core'),
+            damage: this.attackDamage() * 2.5 * this.relicRank('meteor-core'),
             skillId: 'magma-bomb',
             reportSource: 'relic:meteor-core',
             left: 0.4,

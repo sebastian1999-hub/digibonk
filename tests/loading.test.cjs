@@ -89,6 +89,20 @@ test('failed sprite loading rejects preparation without declaring the scene read
   assert.ok(!events.includes('draw'));
 });
 
+test('portal preparation uploads the predicted encounter atlas even after the global preload', async () => {
+  const { r, events } = fixture();
+  r.assetsReady = true;
+  r.atlases.entry = (name) => {
+    assert.equal(name, 'Birdramon');
+    return { ready: Promise.resolve(), spec: { mipmaps: true }, texture: {} };
+  };
+  r.atlases.keepTexture = () => events.push('resident');
+  await r.prepare({ s: { mapSeed: 9, player: {} }, upcomingEnemySprites: () => ['Birdramon'] });
+  assert.ok(events.indexOf('stage') < events.indexOf('resident'));
+  assert.ok(events.indexOf('resident') < events.indexOf('upload'));
+  assert.ok(events.indexOf('upload') < events.indexOf('draw'));
+});
+
 test('detailed atlas eviction respects visible creatures and allows an evicted texture back', () => {
   const Atlases = vm.runInNewContext(
     '(' + source.slice(source.indexOf('class Atlases'), source.indexOf('export class Renderer3D')).trim() + ')',

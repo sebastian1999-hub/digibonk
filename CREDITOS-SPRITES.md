@@ -169,3 +169,7 @@ El lote contiene 51 GIF para 17 especies. Dorugamon repite los dibujos del prime
 ## Rework GIFs FINAL
 
 El lote final contiene 93 GIF para 31 especies. Actualiza 14 diseños y repite los de 17 especies ya publicadas. La carpeta Demimon corresponde a DemiDevimon y Goblimon corresponde a Goburimon. Importa este lote después de los anteriores con `python scripts/import-rework-gifs.py "ruta/Rework GIFs FINAL" game --pack-name "Rework GIFs FINAL"`.
+
+## MAS REWORKS
+
+El lote aporta 63 GIF para 21 especies. La carpeta Tyranomon corresponde a Tyrannomon en el catálogo. Para importar las animaciones de combate y sus retratos, ejecuta `python scripts/import-rework-gifs.py "ruta/MAS REWORKS" game --pack-name "MAS REWORKS"`.
