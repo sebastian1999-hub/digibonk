@@ -186,7 +186,7 @@
         </div>
       </div>
       <div class="run-stats">
-        <div class="run-time"><b id="run-clock">00:00</b><small id="run-wave"></small></div><span
+        <div class="run-time"><small>TIEMPO</small><b id="run-clock">00:00</b></div><span
           ><small
             ><svg
               class="hud-icon trophy"
@@ -240,7 +240,7 @@
               /></svg
             >BITS</small
           ><strong id="run-coins"></strong></span
-        ><button id="pause-run" aria-label="Pausar partida" title="Pausar partida">Ⅱ</button>
+        ><small id="run-wave"></small><button id="pause-run" aria-label="Pausar partida" title="Pausar partida">Ⅱ</button>
       </div>
       <div id="weapons" role="group" aria-label="Técnicas equipadas"></div>
     </section>
@@ -341,14 +341,15 @@
       <h2 id="evolution-name"></h2>
       <p id="evolution-line"></p>
     </section>
-    <section id="pause-overlay" class="overlay" hidden>
-      <div class="dialog">
-        <div class="eyebrow">RESPIRA. PREPARA TU SIGUIENTE MOVIMIENTO.</div>
-        <h2>Partida en pausa</h2>
-        <p>Tu run permanece guardada. Al volver puedes seguir desde aquí.</p>
-        <button id="resume-run" class="primary">Continuar</button
-        ><button id="save-menu">Guardar y volver al menú</button
-        ><button id="pause-settings">Ajustes</button><button id="pause-help">Ver controles</button>
+    <section id="pause-overlay" class="overlay" role="dialog" aria-label="Pausa" hidden>
+      <div class="pause-panel">
+        <div class="pause-stage"><canvas id="pause-portrait" width="360" height="320" aria-label="Digimon de la partida"></canvas></div>
+        <div class="pause-actions">
+          <button id="resume-run">Continuar</button>
+          <button id="pause-settings">Ajustes</button>
+          <button id="pause-help">Ver controles</button>
+          <button id="save-menu">Guardar y volver al menú</button>
+        </div>
       </div>
     </section>
     <section id="result-overlay" class="overlay" hidden>

@@ -354,7 +354,7 @@ $('#settings-dialog').addEventListener('close', () => {
   specialQueued = false;
   moveTarget = null;
   paused = settingsWasPaused;
-  if (active) $('#world').focus({ preventScroll: true });
+  if (active) (paused && !$('#pause-overlay').hidden ? $('#pause-settings') : $('#world')).focus({ preventScroll: true });
 });
 refreshControlLabels();
 
@@ -939,9 +939,13 @@ function refreshHud() {
         ? 'TORRE NEGRA'
         : 'PURIFICADO'
     : 'OLEADA ' + (1 + Math.floor(s.time / 30));
-  $('#run-score').textContent = number(s.score + (s.done ? 0 : s.time * 2));
-  $('#run-kills').textContent = number(s.kills);
-  $('#run-coins').textContent = number(s.coins);
+  for (const [id, value] of [['#run-score', s.score + (s.done ? 0 : s.time * 2)], ['#run-kills', s.kills], ['#run-coins', s.coins]]) {
+    const counter = $(id), text = number(value);
+    if (counter.textContent !== text) {
+      counter.textContent = text;
+      counter.style.setProperty('--digits', text.length);
+    }
+  }
   const sig = p.weapons.map((w) => w.id + ':' + w.rank).join(',');
   if ($('#weapons').dataset.signature !== sig) {
     $('#weapons').dataset.signature = sig;
@@ -1311,7 +1315,16 @@ function updateOverlays() {
   if (!run || !active) return;
   const s = run.s;
   $('#choice-overlay').hidden = !s.choice;
-  $('#pause-overlay').hidden = !paused || !!s.choice || !!s.evolution || s.done;
+  const pauseMenu = $('#pause-overlay');
+  const showPause = paused && !s.choice && !s.evolution && !s.done;
+  if (showPause && pauseMenu.hidden) {
+    pauseMenu.hidden = false;
+    if (!document.querySelector('dialog[open]')) $('#resume-run').focus({ preventScroll: true });
+  } else if (!showPause && !pauseMenu.hidden) {
+    const hadFocus = pauseMenu.contains(document.activeElement);
+    pauseMenu.hidden = true;
+    if (hadFocus) $('#world').focus({ preventScroll: true });
+  }
   $('#evolution-cinema').hidden = !s.evolution && s.hatch <= 0;
   if (s.evolution) {
     $('#evolution-name').textContent = s.evolution.to;
@@ -1540,6 +1553,17 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.target.matches('input,textarea,select')) return;
+  const pauseMenu = $('#pause-overlay');
+  if (!pauseMenu.hidden && !document.querySelector('dialog[open]')) {
+    if (event.key === 'Tab') {
+      const buttons = [...pauseMenu.querySelectorAll('button')];
+      const index = buttons.indexOf(document.activeElement);
+      event.preventDefault();
+      buttons[(index + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
+      return;
+    }
+    if (pauseMenu.contains(event.target) && ['Enter', ' '].includes(event.key)) return;
+  }
   if (
     event.key === 'Tab' &&
     !event.shiftKey &&
@@ -1705,6 +1729,12 @@ function drawPortraits(time) {
     ctx.clearRect(0, 0, 80, 80);
     if (run.s.hatch > 0) drawDigiEgg(ctx, 40, 39, 55, time, run.s.skin);
     else DigiSprites.drawGrounded(ctx, p.species, 'idle', 40, 73, 72, time);
+    if (!$('#pause-overlay').hidden) {
+      const portrait = $('#pause-portrait'), brush = portrait.getContext('2d');
+      brush.clearRect(0, 0, portrait.width, portrait.height);
+      if (run.s.hatch > 0) drawDigiEgg(brush, 180, 210, 198, time, run.s.skin);
+      else DigiSprites.drawGrounded(brush, p.species, 'idle', 180, 313, 276, time, true);
+    }
     if (run.s.done) {
       const canvas = $('#result-portrait'),
         ctx = canvas.getContext('2d');

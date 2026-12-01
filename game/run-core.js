@@ -283,13 +283,13 @@
     );
   }
   const upgrades = [
-    { id: 'power', title: 'Instinto feroz', text: '+6 % de daño', stat: 'damage', factor: 1.06 },
+    { id: 'power', title: 'Instinto feroz', text: '+8 % de daño', stat: 'damage', factor: 1.08 },
     {
       id: 'haste',
       title: 'Ritmo de combate',
-      text: '+5 % de velocidad de ataque',
+      text: '+7,5 % de velocidad de ataque',
       stat: 'haste',
-      factor: 1.05,
+      factor: 1.075,
     },
     { id: 'speed', title: 'Paso ligero', text: '+8 % de velocidad', stat: 'speed', factor: 1.08 },
     {

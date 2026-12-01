@@ -1,3 +1,11 @@
+## 1.49.2 · Pausa digital y cámara de la isla
+
+- El menú de pausa muestra a tu Digimon sobre una plataforma azul. La barra de partida separa el tiempo, los puntos, las bajas, los bits, la oleada y el botón de pausa.
+- Instinto feroz concede un 8 % de daño y Ritmo de combate un 7,5 % de velocidad de ataque en calidad común. Las calidades superiores multiplican esas mejoras.
+- La cámara de la isla usa la misma distancia y altura que dentro de los portales para mostrar más terreno alrededor de tu Digimon.
+- El lote MAS SPRITES renueva 22 Digimon. Angemon, Dorugoramon y Wingdramon vuelan también en reposo, y Sorcermon, Tapirmon y Wizardmon flotan.
+- Pulso de datos, Onda de choque, Impacto de datos, Ráfaga de datos y Nova de datos estrenan marcos y emblemas propios.
+
 ## 1.49.1 · Campeón Ámbar
 
 - El Campeón Ámbar toma el relevo del Rey del Albornoz como jefe final y aparece también en los encuentros con invasores Champion, Ultimate y Mega.

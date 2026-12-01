@@ -1067,11 +1067,13 @@ export class Renderer3D {
     this.cameraYaw += (this.targetYaw - this.cameraYaw) * Math.min(1, dt * 7);
     const goal = new THREE.Vector3(p.x, C.heightAt(p.x, p.z, seed) + 1, p.z);
     this.follow.lerp(goal, Math.min(1, dt * 7));
-    let dist = menu ? 40 : s?.evolution ? 20 : s?.realm ? 39 : 31;
+    const gameplayDistance = 39;
+    const dist = menu ? 40 : s?.evolution ? 20 : gameplayDistance;
+    const elevation = menu ? 31 : s?.evolution ? 21 : gameplayDistance;
     const yaw = menu ? 0.63 + Math.sin(performance.now() / 30000) * 0.14 : this.cameraYaw;
     this.camera.position.set(
       this.follow.x + Math.sin(yaw) * dist,
-      this.follow.y + (s?.evolution ? 21 : s?.realm ? 39 : 31),
+      this.follow.y + elevation,
       this.follow.z + Math.cos(yaw) * dist,
     );
     this.camera.lookAt(this.follow.x, this.follow.y + 0.3, this.follow.z);

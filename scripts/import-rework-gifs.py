@@ -26,6 +26,9 @@ ALIASES = {
     'machgaomon': 'MachGaogamon',
     'miragegaomon': 'MirageGaogamon',
     'valkyridramon': 'Valkyrimon',
+    'gaonmon': 'Gaomon',
+    'iceagumon': 'SnowAgumon',
+    'wizarmon': 'Wizardmon',
 }
 
 # The engine mirrors a left-facing atlas. Normalise the source poses that

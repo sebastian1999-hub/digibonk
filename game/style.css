@@ -4113,7 +4113,7 @@ dialog,
   color: #ffdc90;
 }
 
-/* Align live counters with the five windows in the supplied HUD artwork. */
+/* The middle window contains three equal counter cells. */
 #hud .run-stats {
   left: 50%;
   top: 70px;
@@ -4122,7 +4122,7 @@ dialog,
   height: 77px;
   container-type: inline-size;
   display: grid;
-  grid-template-columns: 4.2% 21.5% 0.3% 21.8% 0.2% 19.4% 0.2% 19.8% 0.2% 8.1%;
+  grid-template-columns: 4.4% 21.4% 14.2% 13.5% 13.9% 20.2% 8.1%;
   align-items: center;
   gap: 0;
   padding: 0;
@@ -4135,17 +4135,106 @@ dialog,
   text-align: center;
 }
 .run-stats > :nth-child(1) { grid-column: 2; }
-.run-stats > :nth-child(2) { grid-column: 4; }
-.run-stats > :nth-child(3) { grid-column: 6; }
-.run-stats > :nth-child(4) { grid-column: 8; }
-.run-stats > :nth-child(5) { grid-column: 10; }
 #hud .run-stats > * { min-width: 0; }
 #hud .run-stats small { color: #b9d8e9; font-size: clamp(8px, 2cqw, 10px); letter-spacing: 0; line-height: 1.1; }
 #hud .run-stats small .hud-icon { width: 1em; height: 1em; }
-#hud #run-wave { display: block; max-width: none; }
+#hud #run-wave { display: block; max-width: none; padding: 0 3px; font-weight: 700; }
 #hud .run-stats strong, #hud #run-clock { display: block; font-size: clamp(12px, 3.7cqw, 18px); line-height: 1.1; }
+#hud .run-stats strong { font-size: min(18px, 3.7cqw, calc(21cqw / var(--digits, 1))); }
 #hud #pause-run { width: 100%; height: 32px; border: 0; padding: 0; background: transparent; color: #ffce72; }
 #hud #pause-run:focus-visible { outline: 2px solid #ffce72; outline-offset: -2px; }
 @media (max-width: 1000px) {
   #map-panel { top: 153px; }
+}
+@container (max-width: 370px) {
+  #hud .run-stats small .hud-icon { display: none; }
+}
+
+#pause-overlay {
+  background: #020b19ba;
+  padding: 10px;
+}
+.pause-panel {
+  position: relative;
+  width: min(calc(960px * var(--ui-scale)), 100%, calc((100dvh - 20px) * 1670 / 941));
+  aspect-ratio: 1670 / 941;
+  container-type: inline-size;
+  background: url('assets/pause-menu.png') center / 100% 100% no-repeat;
+}
+.pause-stage {
+  position: absolute;
+  left: 54%;
+  width: 36%;
+  bottom: 18.3%;
+  height: 55%;
+  pointer-events: none;
+}
+#pause-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: center bottom;
+  image-rendering: pixelated;
+}
+.pause-actions button {
+  position: absolute;
+  left: 4.5%;
+  height: 11.5%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #f0fbff;
+  font-weight: 750;
+  font-size: clamp(13px, 2.45cqw, 26px);
+  padding: 0 4%;
+  clip-path: polygon(5% 0, 97% 0, 100% 20%, 96% 78%, 92% 100%, 3% 100%, 0 79%, 0 34%);
+}
+.pause-actions button:where(#resume-run) { top: 33%; width: 45%; height: 13%; color: #002b40; }
+.pause-actions :where(#pause-settings) { top: 48.4%; width: 42.5%; }
+.pause-actions :where(#pause-help) { top: 62%; width: 40.5%; }
+.pause-actions :where(#save-menu) { top: 76.2%; width: 38.4%; }
+.pause-actions button:is(:hover, :focus-visible) {
+  background: #45ecff33;
+  transform: none;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.pause-actions #resume-run:is(:hover, :focus-visible) { background: #fff6; }
+@media (max-width: 560px) and (orientation: portrait) {
+  .pause-panel {
+    width: min(100%, 420px, calc((100dvh - 20px) * 1.12));
+    aspect-ratio: 1.12;
+    background: radial-gradient(at top right, #07345b, #031629 68%);
+    border: 2px solid #00ecfa;
+    border-radius: 12px;
+  }
+  .pause-panel::before {
+    content: '';
+    position: absolute;
+    top: 8%; left: 4%; width: 52%;
+    aspect-ratio: 600 / 240;
+    background: url('assets/pause-menu.png') 11% 10% / 278.33% 392.08%;
+  }
+  .pause-stage {
+    left: 56%; top: 3%; width: 40%; height: 34%;
+    padding-bottom: 3%;
+    background: url('assets/pause-menu.png') 94% 88% / 216% 244% no-repeat;
+  }
+  .pause-actions {
+    position: absolute;
+    inset: 39% 5% 4%;
+    display: grid;
+    grid-template-rows: repeat(4, 1fr);
+    gap: 3px;
+  }
+  .pause-actions button[id] {
+    position: static;
+    width: 100%; height: 100%;
+    font-size: clamp(14px, 4.3cqw, 20px);
+    background: url('assets/pause-menu.png') 7.6% 54.5% / 232% 845% no-repeat;
+    clip-path: none;
+  }
+  .pause-actions #resume-run { background-position: 7.4% 38%; background-size: 218% 734%; }
+  .pause-actions button:is(:hover, :focus-visible) { filter: brightness(1.25); }
 }

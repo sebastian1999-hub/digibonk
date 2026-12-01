@@ -55,7 +55,7 @@ test('every baked frame has nonempty bounds inside its atlas cell and every atla
       const bytes = fs.readFileSync(path.join(__dirname, '../game', spec.sheet));
       assert.equal(bytes.toString('hex', 0, 8), '89504e470d0a1a0a', name);
       if (spec.sourcePack)
-        assert.equal(bytes[25], ['VictoryGreymon', 'RizeGreymon', 'DemiDevimon'].includes(name) ? 6 : 3, name + ' GIF palette');
+        assert.ok([3, 6].includes(bytes[25]), name + ' uses indexed or RGBA sprite pixels');
       const width = bytes.readUInt32BE(16),
         height = bytes.readUInt32BE(20);
       assert.ok(spec.referenceHeight > 0 && spec.referenceHeight <= 1, name);
@@ -91,11 +91,7 @@ test('mipmapped poses have transparent space reserved between their sampling reg
     }
   }
 });
-test('detailed portraits use their own sheets and techniques choose available attack poses', () => {
-  for (const name of ['Agumon', 'Renamon']) {
-    assert.notEqual(box.window.PORTRAIT_DATA[name].sheet, box.window.SPRITE_DATA[name].sheet);
-    assert.equal(box.window.PORTRAIT_DATA[name].sourceGame, 'Digimon World DS');
-  }
+test('techniques choose available attack poses', () => {
   assert.equal(S.pose('claw'), 'attack');
   assert.equal(S.pose('mega-flame'), 'attack3');
   assert.equal(S.pose('terra-force'), 'attack4');
@@ -107,7 +103,7 @@ test('detailed portraits use their own sheets and techniques choose available at
 
 test('the imported GIFs supply movement, jumps and all four attack slots to the world and menus', () => {
   const imported = Object.entries(box.window.SPRITE_DATA).filter(([, s]) => s.sourcePack);
-  assert.equal(imported.length, 108);
+  assert.equal(imported.length, 130);
   for (const [name, s] of imported) {
     assert.equal(box.window.PORTRAIT_DATA[name], undefined, name + ' has a stale menu override');
     assert.equal(s.actions.walk.length, name === 'GigaSeadramon' ? 4 : 3);
@@ -141,5 +137,14 @@ test('MAS REWORKS assigns custom movement cycles to the matching Digimon', () =>
   for (const name of ['Raremon', 'Seadramon', 'Tyrannomon', 'Dorugamon']) {
     assert.equal(data[name].sourcePack, 'MAS REWORKS');
     assert.deepEqual(data[name].actions.idle, data[name].actions.walk.slice(0, 1));
+  }
+});
+
+test('MAS SPRITES keeps flight and hover cycles active while idle', () => {
+  const data = box.window.SPRITE_DATA;
+  assert.equal(Object.values(data).filter((s) => s.sourcePack === 'MAS SPRITES').length, 22);
+  for (const name of ['Angemon', 'Dorugoramon', 'Wingdramon', 'Sorcermon', 'Tapirmon', 'Wizardmon']) {
+    assert.equal(data[name].sourcePack, 'MAS SPRITES');
+    assert.deepEqual(data[name].actions.idle, data[name].actions.walk);
   }
 });

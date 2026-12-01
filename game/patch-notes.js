@@ -1,8 +1,19 @@
 // Generated from RELEASE-NOTES.md by scripts/sync-patch-notes.cjs.
 window.DigibonkPatchNotes = {
-  "currentVersion": "1.49.1",
+  "currentVersion": "1.49.2",
   "pending": [],
   "releases": [
+    {
+      "version": "1.49.2",
+      "title": "Pausa digital y cámara de la isla",
+      "changes": [
+        "El menú de pausa muestra a tu Digimon sobre una plataforma azul. La barra de partida separa el tiempo, los puntos, las bajas, los bits, la oleada y el botón de pausa.",
+        "Instinto feroz concede un 8 % de daño y Ritmo de combate un 7,5 % de velocidad de ataque en calidad común. Las calidades superiores multiplican esas mejoras.",
+        "La cámara de la isla usa la misma distancia y altura que dentro de los portales para mostrar más terreno alrededor de tu Digimon.",
+        "El lote MAS SPRITES renueva 22 Digimon. Angemon, Dorugoramon y Wingdramon vuelan también en reposo, y Sorcermon, Tapirmon y Wizardmon flotan.",
+        "Pulso de datos, Onda de choque, Impacto de datos, Ráfaga de datos y Nova de datos estrenan marcos y emblemas propios."
+      ]
+    },
     {
       "version": "1.49.1",
       "title": "Campeón Ámbar",
